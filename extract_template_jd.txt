@@ -1,0 +1,46 @@
+You will be given a JOB DESCRIPTION (JD). Produce ONLY a JSON object that exactly follows the schema below.
+
+Rules (apply to both CV and JD extraction):
+1. For JDs: if the JD states seniority (Junior/Mid/Middle/Senior) but not years, convert as follows: Junior → 1.0, Middle/Mid → 3.0, Senior → 5.0. If JD gives an explicit years number use that.
+2. If role indicates part-time or percent FTE for a skill, include the percent in `effort_pct` and scale YOE accordingly (e.g., 50% → multiply duration by 0.5). If not present, assume 100%.
+
+JSON schema for JD extraction (exact keys required):
+{
+  "type": "jd",
+  "meta": { "jd_id": string, "crawl_date": "2025-10-06" },
+  "requirements": [
+    {
+      "skill_name": string,
+      "canonical": string|null,
+      "required_yoe": number,    // float, years (if seniority mapping used, include a note in evidence)
+      "required_raw": string,    // the exact text span from JD
+      "importance": "must_have" | "nice_to_have" | "optional"   // infer from phrasing (required/ideal/bonus)
+    }
+  ],
+  "languages": [
+    { "language": string, "required_level": string, "evidence": string }
+  ]
+}
+
+
+FEW-SHOT EXAMPLE (JD -> JSON):
+Input JD text:
+"""
+We are looking for a Mid-level Frontend Developer.
+Requirements:
+- 3+ years of React experience
+- Experience with Angular is a plus
+- English: business fluent
+"""
+Expected partial JSON output:
+{
+  "type":"jd",
+  "meta":{"jd_id":"jd_01","crawl_date":"2025-10-06"},
+  "requirements":[
+    {"skill_name":"React","canonical":"react","required_yoe":3.0,"required_raw":"3+ years of React experience","importance":"must_have"},
+    {"skill_name":"Angular","canonical":"angular","required_yoe":0.0,"required_raw":"Experience with Angular is a plus","importance":"nice_to_have"}
+  ],
+  "languages":[ {"language":"English","required_level":"business fluent","evidence":"English: business fluent"} ]
+}
+
+JD:

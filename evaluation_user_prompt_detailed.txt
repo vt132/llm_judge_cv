@@ -1,0 +1,71 @@
+# Original Detailed Evaluation Prompt (Backup)
+
+This file is an exact backup of the earlier complex evaluation prompt before simplification.
+
+---- BEGIN ORIGINAL PROMPT ----
+Given the following two JSON objects (cv_json and jd_json), evaluate the candidate's fitness for the JD and produce a structured evaluation JSON.
+
+cv_json:
+<<CV_JSON>>
+
+jd_json:
+<<JD_JSON>>
+
+Rules and scoring policy:
+1. For each JD `requirements` skill, compute `candidate_effective_yoe` as:
+   - If candidate `yoe` is a number for that canonical skill, start with that number.
+   - Add partial credit from *related* skills by applying a similarity weight (see #2). The effective_yoe is sum of (candidate_yoe_for_skill × weight) for exact and related skills, but do not allow unrelated skills to contribute more than 40% of required_yoe.
+   - **Enforce at least 30% of required_yoe must come from exact-match canonical skill** to mark requirement as met (unless the JD importance is `nice_to_have` where lower threshold allowed).
+2. Similarity weights (use this fixed mapping):
+   - exact match canonical token → 1.0
+   - closely related (same family / popular adjacent frameworks) → 0.7
+   - same paradigm (e.g., front-end frameworks) → 0.45
+   - generic domain experience (e.g., "web development") → 0.25
+   If you cannot determine relation, use 0.0.
+3. Overlap & union: rely on `yoe_months_detail` in cv_json to compute union; if not provided, rely on `yoe` number provided.
+4. Project-only skills (`yoe == "N/A"`) DO NOT contribute to candidate_effective_yoe but should be listed under `strengths` as knowledge evidence.
+5. Language requirements: candidate must meet the JD language level to mark language requirement satisfied; otherwise produce a gap entry.
+6. Score the requirement as:
+   - `met` if candidate_effective_yoe >= required_yoe AND at least 30% from exact-match (unless importance = nice_to_have)
+   - `partial` if 50% ≤ candidate_effective_yoe < required_yoe
+   - `not_met` if candidate_effective_yoe < 50% of required_yoe
+7. Overall `score_1_to_5` mapping (guideline):
+   - 5: all must_haves met, candidate exceeds most by >50% and language ok
+   - 4: all must_haves met, candidate within ±50% of requirements, some nice_to_have met
+   - 3: most must_haves met but some partial, or one important must_missing small gap
+   - 2: several must_haves partial/not_met
+   - 1: major missing skills or language
+
+Required output JSON schema:
+{
+  "cv_id": string,
+  "jd_id": string,
+  "per_skill": [
+    {
+      "skill_name": string,
+      "canonical": string|null,
+      "required_yoe": number,
+      "candidate_yoe": number,
+      "candidate_effective_yoe": number,
+      "exact_match_yoe": number,
+      "met_status": "met"|"partial"|"not_met",
+      "evidence": { "cv": [string,...], "jd": string }
+    }
+  ],
+  "languages": [
+    { "language": string, "required_level": string, "candidate_level": string|null, "met": true|false, "evidence": { "cv": string|null, "jd": string } }
+  ],
+  "strengths": [ {"text":string, "evidence":[string,...]} ],
+  "gaps": [ {"text":string, "evidence":[string,...]} ],
+  "verdict": string,
+  "score_1_to_5": integer
+}
+
+ADDITIONAL OUTPUT RULES:
+- All numeric values must be floats with 2 decimals where applicable.
+- Evidence strings must be short copy-pasted spans from cv_json and jd_json.
+- If a skill is `nice_to_have` and candidate has zero YOE, mark `met_status` "not_met" but avoid deducting from overall score as heavily as must-have skills.
+
+FEW-SHOT EXAMPLE
+... (Example omitted for brevity in backup; original file retained the full example.)
+---- END ORIGINAL PROMPT ----

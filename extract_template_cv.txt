@@ -1,0 +1,84 @@
+You will be given a CURRICULUM VITAE (CV). Produce ONLY a JSON object that exactly follows the schema below.
+
+Rules:
+1. Dates: accept formats like "Oct 2018", "2019-06", "Jun 2018 - Present", "Present". Map "Present" to the crawl date: "2025-10-06". Convert start/end to ISO YYYY-MM-DD when exact day unknown pick 1st of month (e.g., "Jun 2018" -> "2018-06-01"). Compute durations in fractional years with 2 decimal precision when needed.
+2. YOE counting for CV skills: count only work positions where the skill is explicitly mentioned inside the job bullet or responsibilities for that position. If a skill is mentioned only as "personal project", "side project", "open source", or in an education section — treat YOE as N/A (do NOT count toward YOE) but include the evidence and mark `"yoe": "N/A"`.
+3. If a skill appears in multiple non-overlapping work intervals, sum the durations (union of intervals). If a candidate used a skill in overlapping jobs, do NOT double-count overlapping months — compute union of months where the skill is used.
+4. Provide exact evidence spans for each extracted item by copying short verbatim text from the CV (max ~120 chars).
+5. Normalize skill names to a canonical token where obvious (e.g., "React", "ReactJS" -> "react"). If uncertain about canonical token, return the raw form in `skill_name` and set `"canonical": null`.
+6. If role indicates part-time or percent FTE for a skill, include the percent in `effort_pct` and scale YOE accordingly (e.g., 50% → multiply duration by 0.5). If not present, assume 100%.
+
+JSON schema for CV extraction (exact keys required):
+```
+{
+  "type": "cv",
+  "meta": { "source_id": string, "crawl_date": "2025-10-06" },
+  "positions": [
+    {
+      "title": string,
+      "company": string,
+      "start": "YYYY-MM-DD",
+      "end": "YYYY-MM-DD",
+      "start_raw": string,
+      "end_raw": string,
+      "bullets": [ string, ... ]
+    },
+    ...
+  ],
+  "skills": [
+    {
+      "skill_name": string,        // raw text/exact token from CV
+      "canonical": string|null,    // your canonical token or null
+      "used_in": [                 // which positions used this skill (indices into positions array)
+        { "position_index": int, "evidence": string }
+      ],
+      "yoe": number | "N/A",       // number of years as float (2 decimals) OR "N/A" for project-only
+      "yoe_months_detail": [       // optional: list of {start,end} used to compute union
+        { "start":"YYYY-MM-DD", "end":"YYYY-MM-DD" }
+      ],
+      "source_type": "work" | "project" | "education" | "other"
+    }
+  ],
+  "languages": [                 // if CV mentions languages with proficiency
+    { "language": string, "level": string, "evidence": string }
+  ]
+}
+```
+
+FEW-SHOT EXAMPLE (CV -> JSON):
+Input CV text:
+```
+John Doe
+Senior Software Engineer, Acme Inc.
+Jun 2019 - Present
+- Built several APIs using Django and Django REST Framework for order management
+- Built web frontend prototypes using React
+Software Engineer, Beta LLC
+Jan 2017 - May 2019
+- Maintained a Flask microservice for payments
+Personal projects:
+- built a todo app with React and Vite
+Languages: English (fluent)
+```
+
+Expected partial JSON output (only relevant parts shown):
+```
+{
+  "type":"cv",
+  "meta":{"source_id":"cv_001","crawl_date":"2025-10-06"},
+  "positions":[
+    { "title":"Senior Software Engineer","company":"Acme Inc.","start":"2019-06-01","end":"2025-10-06","start_raw":"Jun 2019","end_raw":"Present","bullets":[ "...Django..." , "...React..." ] },
+    { "title":"Software Engineer","company":"Beta LLC","start":"2017-01-01","end":"2019-05-01","start_raw":"Jan 2017","end_raw":"May 2019","bullets":[ "...Flask..." ] }
+  ],
+  "skills":[
+    { "skill_name":"Django","canonical":"django","used_in":[{"position_index":0,"evidence":"Built several APIs using Django and Django REST Framework for order management"}], "yoe":6.33, "yoe_months_detail":[{"start":"2019-06-01","end":"2025-10-06"}], "source_type":"work" },
+    { "skill_name":"React","canonical":"react","used_in":[{"position_index":0,"evidence":"Built web frontend prototypes using React"}, {"position_index":"project","evidence":"Personal projects: built a todo app with React and Vite"}], "yoe": (compute only work: from 2019-06-01 to 2025-10-06 -> 6.33), "yoe":6.33, "source_type":"work" },
+    { "skill_name":"Flask","canonical":"flask","used_in":[{"position_index":1,"evidence":"Maintained a Flask microservice for payments"}],"yoe":2.33,"source_type":"work"}
+  ],
+  "languages":[ {"language":"English","level":"fluent","evidence":"Languages: English (fluent)"} ]
+}
+```
+CV:
+```
+{cv_text}
+```

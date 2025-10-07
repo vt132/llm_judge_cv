@@ -1,0 +1,39 @@
+You are given two JSON objects: cv_json and jd_json.
+Return ONLY a single JSON object using this simplified schema to reduce parse errors.
+
+cv_json:
+<<CV_JSON>>
+
+jd_json:
+<<JD_JSON>>
+
+Simplified scoring instructions:
+- Compare candidate capabilities vs JD requirements at a high level.
+- Focus on core alignment (skills & experience relevance) and major gaps.
+- Ignore per-skill numeric breakdown details; just derive an overall score using judgment.
+
+Scoring guide (score_1_to_5):
+5 = Strong match: most core skills & experience clearly align, only minor gaps.
+4 = Good match: core skills mostly present, a few moderate gaps.
+3 = Partial match: several important gaps but some relevant strengths.
+2 = Weak match: many missing core requirements.
+1 = Poor match: almost no alignment with JD.
+
+Required output JSON schema (nothing extra):
+{
+  "cv_id": string,      // cv_json.meta.source_id if present else a stable identifier you infer
+  "jd_id": string,      // jd_json.meta.jd_id if present else a stable identifier you infer
+  "score_1_to_5": integer,  // 1..5
+  "verdict": string,    // 1 concise summary sentence (<= 35 words)
+  "strengths": [string,...], // 3-8 short bullet strings (no nesting)
+  "gaps": [string,...]       // 3-8 short bullet strings (no nesting)
+}
+
+Rules:
+- strengths/gaps entries must be short phrases (<= 18 words each), no quotes inside.
+- Use plain ASCII quotes in JSON, no trailing commas.
+- Do NOT include explanations outside the JSON.
+- If something is totally missing from the CV but central in the JD, list it as a gap.
+- If language requirements are obviously unmet, add a gap; if clearly met, add a strength.
+
+Return ONLY the JSON object. If information is insufficient, still produce best-effort JSON.
